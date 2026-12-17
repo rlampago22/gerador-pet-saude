@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gerador de Peças PET</title>
-<!-- Gerador de peças · PET-Saúde e-Cidadania (UNIPAMPA). Versão de 16/11/2026.
+<!-- Gerador de peças · PET-Saúde e-Cidadania (UNIPAMPA). Versão de 17/12/2026.
      Licença (provisória): CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br
      A licença não cobre logos e marcas, que pertencem às respectivas instituições.
      Programado com apoio de ferramentas de IA generativa, com revisão humana. Ver "Sobre este gerador" no fim da página. -->
@@ -218,6 +218,9 @@
 .marcas.com-parc .m-parc { gap: 16px; }
 .marcas.com-parc .m-parc img { height: 104px; }
 .marcas.livre.com-parc, .on-navy .marcas.livre.com-parc { height: 104px; }
+/* carrossel com logos só na última tela: nas outras, só o nome do grupo em texto, no lugar do rodapé */
+.assinatura { margin-top: auto; flex: none; font-family: var(--font-title); font-weight: 800; font-size: var(--t-label); line-height: 1; color: var(--navy); }
+.on-navy .assinatura { color: var(--sky); }
 /* ===== Banners 90 × 120 cm (fundo = desenho da Milena no Canva, 3401 × 4535 px) =====
    Três tamanhos de letra por banner, para leitura a 2–3 m: título 180 px (4,8 cm), subtítulo 120 px (3,2 cm), texto 88 px (2,3 cm). */
 .slide.banner { width: 3401px; height: 4535px; padding: 0; display: block; background-color: transparent; background-repeat: no-repeat; background-size: 100% 100%; color: var(--ink); }
@@ -386,7 +389,11 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
     <div id="passo-rodape">
       <div class="ui-passo">3 · Rodapé e licença</div>
       <div class="ui-grupo" id="g-rodape" role="group" aria-label="Rodapé"></div>
-      <p class="ui-mini" style="margin-top:6px">"Sem faixa" dá mais espaço ao conteúdo. Em fundo azul, a UNIPAMPA usa as letras brancas e só o PET fica num selo branco.</p>
+      <p class="ui-mini" style="margin-top:6px">"Sem faixa" (padrão) dá mais espaço ao conteúdo. Em fundo azul, a UNIPAMPA usa as letras brancas e só o PET fica num selo branco.</p>
+      <div id="bloco-onde" style="margin-top:12px">
+        <div class="ui-grupo" id="g-onde" role="group" aria-label="Em quais telas do carrossel ficam os logos"></div>
+        <p class="ui-mini" style="margin-top:6px">"Só na última tela" (padrão): os logos e a licença aparecem no fim; nas outras telas fica só "PET-Saúde e-Cidadania" em texto, e sobra espaço para o conteúdo.</p>
+      </div>
       <div class="ui-campo" style="margin-top:12px">
         <label for="c-cc"><span>Licença Creative Commons da peça (opcional)</span></label>
         <select id="c-cc"></select>
@@ -497,7 +504,7 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
     <dt>Autoria</dt>
     <dd>Grupo PET-Saúde e-Cidadania, Universidade Federal do Pampa (UNIPAMPA). Desenvolvimento do gerador: Marcus Querol. Desenho dos banners: Milena Castro.</dd>
     <dt>Data</dt>
-    <dd>Versão de 16/11/2026.</dd>
+    <dd>Versão de 17/12/2026.</dd>
     <dt>Licença de uso</dt>
     <dd><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a> (Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional), em caráter provisório, até a definição final pelo grupo. O gerador e os modelos podem ser usados e adaptados, sem fins comerciais, com citação da autoria e a mesma licença. A licença não cobre os logos e as marcas (PET-Saúde, UNIPAMPA e grupos parceiros), que pertencem às respectivas instituições.</dd>
     <dt>Uso de inteligência artificial</dt>
@@ -708,7 +715,10 @@ const MODELOS = {
     render(i, v, o, g, P) {
       const tipo = S.car[i], n = i + 1, total = S.car.length;
       const E = o.esquema === 'misto' ? CAR_ESQ[tipo] : o.esquema, cls = clsEsq(E);
-      const L = o.rodape === 'livre', M = marcas(o.rodape), tema = g.tema;
+      /* logos só na última tela (padrão): nas outras, assinatura em texto; a capa já traz "PET-Saúde e-Cidadania" no rótulo */
+      const comLogos = n === total || S.onde === 'todas';
+      const L = o.rodape === 'livre' || !comLogos, tema = g.tema;
+      const M = comLogos ? marcas(o.rodape) : (tipo === 'capa' ? '' : '<p class="assinatura">PET-Saúde e-Cidadania</p>');
       /* no fundo escuro a forma vai para baixo, para não ficar atrás do contador (1/5) */
       const baixo = L ? 'width:420px;height:420px;right:-160px;bottom:210px' : 'width:560px;height:560px;right:-200px;bottom:-290px';
       if (tipo === 'capa') {
@@ -885,7 +895,7 @@ const MODELOS = {
 };
 
 /* ===== Estado ===== */
-const S = { modelo: 'post', tela: 0, rodape: 'faixa', opcoes: {}, globais: {}, valores: {}, pos: {}, logos: {}, parceiros: [], sel: null, esc: 0.5,
+const S = { modelo: 'post', tela: 0, rodape: 'livre', onde: 'ultima', opcoes: {}, globais: {}, valores: {}, pos: {}, logos: {}, parceiros: [], sel: null, esc: 0.5,
   esquema: { ...ESQ_PADRAO }, car: CAR_PADRAO.slice(), cc: '', ia: { on: false, txt: IA_PADRAO } };
 telasCarrossel();
 const ehBanner = (m = S.modelo) => MODELOS[m].cat === 'banner';
@@ -907,7 +917,7 @@ const CHAVE = 'pet-gerador-v4', CHAVE_ANT = 'pet-gerador-v3';
 let _salvar = null, _avisoLogos = false;
 function salvar() { clearTimeout(_salvar); _salvar = setTimeout(gravarRascunho, 500); }
 function gravarRascunho() {
-  const base = { modelo: S.modelo, tela: S.tela, rodape: S.rodape, opcoes: S.opcoes, globais: S.globais, valores: S.valores, pos: S.pos, parceiros: S.parceiros, esquema: S.esquema, car: S.car, cc: S.cc, ia: S.ia };
+  const base = { modelo: S.modelo, tela: S.tela, rodape: S.rodape, onde: S.onde, opcoes: S.opcoes, globais: S.globais, valores: S.valores, pos: S.pos, parceiros: S.parceiros, esquema: S.esquema, car: S.car, cc: S.cc, ia: S.ia };
   try { localStorage.setItem(CHAVE, JSON.stringify({ ...base, logos: S.logos })); _avisoLogos = false; }
   catch (e) { try { localStorage.setItem(CHAVE, JSON.stringify(base)); _avisoLogos = true; } catch (e2) { /* sem espaço */ } }
 }
@@ -919,7 +929,8 @@ function restaurar() {
     const d = JSON.parse(bruto);
     if (!d || !MODELOS[d.modelo]) return false;
     if (Array.isArray(d.car) && d.car.length >= CAR_MIN && d.car.length <= CAR_MAX && d.car.every(t => CAR_TIPOS[t])) { S.car = d.car; telasCarrossel(); valoresPadrao('carrossel', false); }
-    S.modelo = d.modelo; S.tela = Math.min(d.tela || 0, MODELOS[d.modelo].telas.length - 1); S.rodape = d.rodape === 'livre' ? 'livre' : 'faixa';
+    S.modelo = d.modelo; S.tela = Math.min(d.tela || 0, MODELOS[d.modelo].telas.length - 1); /* rascunho de antes de 17/12/2026 (sem "onde"): o rodapé com faixa era só o padrão antigo, então passa ao padrão novo */
+    S.rodape = d.onde ? (d.rodape === 'faixa' ? 'faixa' : 'livre') : 'livre'; S.onde = d.onde === 'todas' ? 'todas' : 'ultima';
     Object.assign(S.opcoes, d.opcoes || {}); Object.assign(S.globais, d.globais || {});
     if (d.esquema) Object.keys(ESQ_PADRAO).forEach(m => { const e = d.esquema[m]; if (e === 'misto' ? m === 'carrossel' : ESQUEMAS.some(x => x[0] === e)) S.esquema[m] = e; });
     else if (d.opcoes && d.opcoes.fundo) S.esquema.post = { pessego: 'pessego', azul: 'escuro' }[d.opcoes.fundo] || 'claro';
@@ -947,7 +958,9 @@ function montarSeletores() {
   const cat = ehBanner() ? 'banner' : 'social';
   botoes('g-cat', CATS, cat, c => { if (c === cat) return; pararEdicao(); ultimoDaCat[cat] = S.modelo; S.modelo = ultimoDaCat[c]; S.tela = 0; S.sel = null; montar(); salvar(); });
   botoes('g-modelo', Object.entries(MODELOS).filter(([, m]) => (m.cat || 'social') === cat).map(([k, m]) => [k, m.nome]), S.modelo, k => { pararEdicao(); S.modelo = k; S.tela = 0; S.sel = null; montar(); salvar(); });
-  botoes('g-rodape', [['faixa', 'Com faixa branca'], ['livre', 'Sem faixa']], S.rodape, k => { pararEdicao(); S.rodape = k; montarSeletores(); desenhar(); salvar(); });
+  botoes('g-rodape', [['livre', 'Sem faixa'], ['faixa', 'Com faixa branca']], S.rodape, k => { pararEdicao(); S.rodape = k; montarSeletores(); desenhar(); salvar(); });
+  $('bloco-onde').hidden = S.modelo !== 'carrossel';
+  botoes('g-onde', [['ultima', 'Logos só na última tela'], ['todas', 'Logos em todas as telas']], S.onde, k => { pararEdicao(); S.onde = k; montarSeletores(); desenhar(); salvar(); });
   const bn = cat === 'banner';
   if (!bn) botoes('g-esquema', (S.modelo === 'carrossel' ? [['misto', 'Misto · capa e final escuros']] : []).concat(ESQUEMAS), S.esquema[S.modelo], k => { pararEdicao(); S.esquema[S.modelo] = k; montarSeletores(); desenhar(); salvar(); });
   $('c-cc').value = CC_LIC[S.cc] ? S.cc : ''; $('cc-desc').textContent = ccAtual() ? ccAtual().desc : 'Sem ícones de licença na peça.'; sincIA();
@@ -1145,7 +1158,7 @@ function alertas(slide) {
   }));
   if (mod.globais && mod.telas.some(t => CAR_COM_TEMA.includes(t.tipo))) mod.globais.forEach(g => { if (!String(S.globais[g.k] || '').trim()) vazios.unshift(g.r); });
   if (vazios.length) A_.unshift(['erro', 'Faltam ' + vazios.length + ' campo(s) para preencher: ' + vazios.slice(0, 6).join('; ') + (vazios.length > 6 ? '…' : '') + '. Clique no texto cinza da peça ou use o formulário.']);
-  const mrc = slide.querySelector('.marcas');
+  const mrc = slide.querySelector('.marcas, .assinatura');
   const rs = slide.getBoundingClientRect(), esc1 = S.esc || 1;
   // banners: cada texto tem uma área fixa do desenho; avisa se passou dela
   slide.querySelectorAll('.bn-area').forEach(a => {
