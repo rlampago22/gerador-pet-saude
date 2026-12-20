@@ -1,10 +1,5 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gerador de Peças PET</title>
-<!-- Gerador de peças · PET-Saúde e-Cidadania (UNIPAMPA). Versão de 17/12/2026.
+<!-- Gerador de peças · PET-Saúde e-Cidadania (UNIPAMPA). Versão de 20/12/2026.
      Licença (provisória): CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br
      A licença não cobre logos e marcas, que pertencem às respectivas instituições.
      Programado com apoio de ferramentas de IA generativa, com revisão humana. Ver "Sobre este gerador" no fim da página. -->
@@ -209,6 +204,9 @@
 .card { color: var(--ink); }
 .label.rot { color: var(--orange-dark); }
 .on-navy .label.rot { color: var(--sky); }
+/* ilustração da tela (feita pela IA ou enviada): ocupa o espaço que sobra, sem cobrir o texto */
+.ilus { flex: 1 1 0; min-height: 220px; position: relative; }
+.ilus img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 /* rótulo opcional da licença, logo acima do rodapé */
 /* ícones oficiais da Creative Commons (CC, BY, NC, SA), sem alteração */
 .cc { align-self: flex-start; flex: none; margin: auto 0 -24px; display: flex; gap: 8px; line-height: 0; }
@@ -286,6 +284,10 @@ body { font-family: Inter, Arial, sans-serif; color: #1A1A1A; display: block; pa
 .ui-mini { font-size: 13px; color: #4b5563; }
 .ui-lista { font-size: 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+.ui-ia { border: 1.5px solid var(--orange); border-radius: 14px; padding: 14px; background: #FFF8F3; display: flex; flex-direction: column; gap: 10px; }
+.ui-ia .ui-passo { margin: 0; }
+.ui-ia input[type=password] { font: 400 15px/1.4 Inter, Arial, sans-serif; border: 1.5px solid rgba(31,58,95,.3); border-radius: 10px; padding: 9px 12px; background: #fff; }
+.ilus-mini { width: 120px; height: 90px; object-fit: contain; border: 1px solid rgba(31,58,95,.2); border-radius: 8px; background: #fff; }
 .ui-nota { font-size: 13px; background: #EAF3FB; border: 1px solid #B4DDF1; color: #1F3A5F; border-radius: 10px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 
 /* edição direta na peça (só aparece na tela) */
@@ -345,8 +347,8 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
 .ui-sobre a { color: #1F3A5F; font-weight: 600; }
 @media (max-width: 700px) { .ui-sobre { padding: 0 16px 32px; } .ui-sobre dl { grid-template-columns: 1fr; gap: 2px 0; } .ui-sobre dd { margin-bottom: 10px; } }
 </style>
-</head>
-<body>
+
+
 
 <header class="ui-topo">
   <h1>Gerador de peças · PET-Saúde e-Cidadania</h1>
@@ -368,6 +370,26 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
     <div>
       <div class="ui-passo" id="passo-modelo">1 · Modelo</div>
       <div class="ui-grupo" id="g-modelo" role="group" aria-labelledby="passo-modelo"></div>
+    </div>
+    <div id="bloco-ia" class="ui-ia" hidden>
+      <div class="ui-passo">✦ Criar o carrossel com IA (rascunho)</div>
+      <p class="ui-mini">Escreva o tema. A IA monta as telas, escreve os textos e a legenda e desenha até 3 ilustrações, dentro do manual do grupo. É um <b>rascunho</b>: a equipe revisa tudo com fonte oficial antes de publicar.</p>
+      <div class="ui-campo">
+        <label for="ia-tema"><span>Tema e o que não pode faltar</span><small id="ia-tema-n">0/300 caracteres</small></label>
+        <textarea id="ia-tema" rows="3" maxlength="300" placeholder="Ex.: Tratamento de canal: o que é, mitos e como conseguir pelo SUS"></textarea>
+      </div>
+      <div class="ui-acoes" style="align-items:center;gap:8px">
+        <label class="ui-mini" for="ia-telas">Telas:</label>
+        <select id="ia-telas" class="ui-sel"><option value="0">Automático (5 a 7)</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <label class="ui-check ui-mini"><input type="checkbox" id="ia-desenhos" checked> <span>Fazer as ilustrações</span></label>
+      </div>
+      <div class="ui-campo" id="campo-ia-senha" hidden>
+        <label for="ia-senha"><span>Senha do grupo</span></label>
+        <input id="ia-senha" type="password" autocomplete="off" placeholder="Peça à coordenação do PET">
+      </div>
+      <div class="ui-acoes"><button class="ui-btn" id="ia-criar" type="button">Criar rascunho com IA</button></div>
+      <p class="ui-mini">Leva cerca de 1 minuto. A IA tem uma cota gratuita por dia, dividida por todos que usam o gerador; se ela acabar, tente no dia seguinte. Depois, edite os textos aqui mesmo e, em cada tela, refaça ou troque a ilustração.</p>
+      <div id="ia-status" class="ui-alertas" aria-live="polite"></div>
     </div>
     <div id="instr-banner" class="ui-dica" style="max-width:none" hidden>
       <details open>
@@ -504,7 +526,7 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
     <dt>Autoria</dt>
     <dd>Grupo PET-Saúde e-Cidadania, Universidade Federal do Pampa (UNIPAMPA). Desenvolvimento do gerador: Marcus Querol. Desenho dos banners: Milena Castro.</dd>
     <dt>Data</dt>
-    <dd>Versão de 17/12/2026.</dd>
+    <dd>Versão de 20/12/2026.</dd>
     <dt>Licença de uso</dt>
     <dd><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a> (Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional), em caráter provisório, até a definição final pelo grupo. O gerador e os modelos podem ser usados e adaptados, sem fins comerciais, com citação da autoria e a mesma licença. A licença não cobre os logos e as marcas (PET-Saúde, UNIPAMPA e grupos parceiros), que pertencem às respectivas instituições.</dd>
     <dt>Uso de inteligência artificial</dt>
@@ -640,7 +662,7 @@ const bnAlt = (partes, extra) => 'Banner do PET-Saúde e-Cidadania. ' + partes.f
 
 /* ===== Modelos ===== */
 const ICONES = [['i-shield', 'Escudo'], ['i-phone', 'Celular'], ['i-heart', 'Coração'], ['i-share', 'Compartilhar']];
-const NOMES_BLOCO = { tag: 'Rótulo', titulo: 'Título', corpo: 'Texto', botao: 'Botão', fonte: 'Fonte', dica: 'Dica', destaque: 'Destaque', p1: 'Passo 1', p2: 'Passo 2', p3: 'Passo 3', icone: 'Ícone', rotulo: 'Rótulo', data: 'Data', hora: 'Horário', local: 'Local', numero: 'Número', frase: 'Frase', assina: 'Assinatura',
+const NOMES_BLOCO = { ilus: 'Ilustração', tag: 'Rótulo', titulo: 'Título', corpo: 'Texto', botao: 'Botão', fonte: 'Fonte', dica: 'Dica', destaque: 'Destaque', p1: 'Passo 1', p2: 'Passo 2', p3: 'Passo 3', icone: 'Ícone', rotulo: 'Rótulo', data: 'Data', hora: 'Horário', local: 'Local', numero: 'Número', frase: 'Frase', assina: 'Assinatura',
   cc: 'Licença', subtitulo: 'Subtítulo', conteudo: 'Texto do banner', qr: 'QR Code', s1t: 'Título da seção 1', s1: 'Texto da seção 1', s2t: 'Título da seção 2', s2: 'Texto da seção 2',
   s3t: 'Título da seção 3', s3: 'Texto da seção 3', s4t: 'Título da seção 4', s4: 'Texto da seção 4', s5t: 'Título da seção 5', s5: 'Texto da seção 5' };
 
@@ -718,6 +740,7 @@ const MODELOS = {
       /* logos só na última tela (padrão): nas outras, assinatura em texto; a capa já traz "PET-Saúde e-Cidadania" no rótulo */
       const comLogos = n === total || S.onde === 'todas';
       const L = o.rodape === 'livre' || !comLogos, tema = g.tema;
+      const IL = v.ilus ? '<div class="ilus" ' + A(P, 'ilus') + '><img alt="" src="' + esc(v.ilus) + '"></div>' : '';
       const M = comLogos ? marcas(o.rodape) : (tipo === 'capa' ? '' : '<p class="assinatura">PET-Saúde e-Cidadania</p>');
       /* no fundo escuro a forma vai para baixo, para não ficar atrás do contador (1/5) */
       const baixo = L ? 'width:420px;height:420px;right:-160px;bottom:210px' : 'width:560px;height:560px;right:-200px;bottom:-290px';
@@ -725,32 +748,34 @@ const MODELOS = {
         const f1 = L ? 'width:520px;height:520px;right:-170px;bottom:210px' : 'width:760px;height:760px;right:-250px;bottom:-110px';
         const f2 = L ? 'width:160px;height:160px;right:150px;top:560px' : 'width:160px;height:160px;right:96px;top:690px';
         const disco = L ? 'right:60px;bottom:300px;width:240px;height:240px;background:var(--navy);' : 'right:112px;bottom:260px;width:240px;height:240px;background:var(--navy);';
-        return '<section class="slide' + cls + '">' + SPRITE + fE(E, f1) + forma('sky', f2) + tagN(P, 'i-heart', 'PET-Saúde e-Cidadania', n, total)
+        /* com ilustração, as formas saem do caminho do desenho */
+        const formas = IL ? fE(E, 'width:520px;height:520px;right:-330px;bottom:-230px') : fE(E, f1) + forma('sky', f2);
+        return '<section class="slide' + cls + '">' + SPRITE + formas + tagN(P, 'i-heart', 'PET-Saúde e-Cidadania', n, total)
           + T('h1', 'title', P, 'titulo', v.titulo, 'Título', 'margin-top:80px;max-width:860px;') + T('p', 'body', P, 'corpo', v.corpo, 'Subtítulo', 'max-width:700px;')
-          + '<div class="icon-disc" ' + A(P, 'icone', 'position:absolute;' + disco) + '><svg style="width:144px;height:144px"><use href="#i-phone"/></svg></div>'
+          + (IL ? '' : '<div class="icon-disc" ' + A(P, 'icone', 'position:absolute;' + disco) + '><svg style="width:144px;height:144px"><use href="#i-phone"/></svg></div>')
           + (mostra(v.dica) ? '<p class="label" ' + A(P, 'dica', 'display:flex;align-items:center;gap:12px;margin-top:8px;') + '>' + kspan('dica', v.dica, 'Dica') + ' <svg width="36" height="36"><use href="#i-arrow"/></svg></p>' : '')
-          + M + '</section>';
+          + IL + M + '</section>';
       }
       if (tipo === 'conteudo') {
         return '<section class="slide' + cls + '">' + SPRITE + (E === 'escuro' ? forma('orange', baixo) : fE(E, 'width:520px;height:520px;right:-200px;top:-190px')) + tagN(P, 'i-heart', tema, n, total, 'tema', true)
           + '<div class="center">' + T('h2', 'title', P, 'titulo', v.titulo, 'Título') + T('p', 'body', P, 'corpo', v.corpo, 'Texto')
-          + (mostra(v.destaque) ? '<div class="card peach wide" ' + A(P, 'destaque') + '><p class="body strong" style="color:var(--navy)" data-k="destaque" data-ph="' + esc(PHS.destaque || 'Destaque') + '">' + txt(v.destaque) + '</p></div>' : '') + fonteP(P, v.fonte) + '</div>' + M + '</section>';
+          + (mostra(v.destaque) ? '<div class="card peach wide" ' + A(P, 'destaque') + '><p class="body strong" style="color:var(--navy)" data-k="destaque" data-ph="' + esc(PHS.destaque || 'Destaque') + '">' + txt(v.destaque) + '</p></div>' : '') + IL + fonteP(P, v.fonte) + '</div>' + M + '</section>';
       }
       if (tipo === 'passos') {
         const passo = (k, t, d) => (t || d || PREVIA) ? '<div class="card step" ' + A(P, 'p' + k) + '><span class="num">' + k + '</span><p class="txt"><b data-k="p' + k + 't" data-ph="' + esc(PHS['p' + k + 't'] || 'Passo') + '">' + txt(t) + '</b><span data-k="p' + k + 'd" data-ph="' + esc(PHS['p' + k + 'd'] || 'Texto') + '">' + txt(d) + '</span></p></div>' : '';
         const canto = 'width:360px;height:360px;right:-190px;top:-190px';
         return '<section class="slide' + cls + '">' + SPRITE + (E === 'escuro' ? forma('orange', baixo) : E === 'pessego' ? fE(E, canto) : forma('sky', canto)) + tagN(P, 'i-heart', tema, n, total, 'tema', true)
           + '<div class="center">' + T('h2', 'title', P, 'titulo', v.titulo, 'Título', 'max-width:820px;') + '<div style="display:flex;flex-direction:column;gap:var(--gap-block)">'
-          + passo(1, v.p1t, v.p1d) + passo(2, v.p2t, v.p2d) + passo(3, v.p3t, v.p3d) + '</div></div>' + M + '</section>';
+          + passo(1, v.p1t, v.p1d) + passo(2, v.p2t, v.p2d) + passo(3, v.p3t, v.p3d) + '</div>' + IL + '</div>' + M + '</section>';
       }
       if (tipo === 'destaque') {
         const f = L ? 'width:560px;height:560px;right:-200px;bottom:150px;opacity:.18' : 'width:560px;height:560px;right:-200px;bottom:-290px;opacity:.18';
         return '<section class="slide' + cls + '">' + SPRITE + forma('orange', f) + tagN(P, 'i-heart', tema, n, total, 'tema', true)
-          + '<div class="center"><div class="icon-disc" ' + A(P, 'icone') + '>' + ico(v.icone || 'i-shield') + '</div><div style="display:flex;flex-direction:column;gap:var(--gap-near)">'
+          + '<div class="center">' + (IL || '<div class="icon-disc" ' + A(P, 'icone') + '>' + ico(v.icone || 'i-shield') + '</div>') + '<div style="display:flex;flex-direction:column;gap:var(--gap-near)">'
           + T('p', 'label rot', P, 'rotulo', v.rotulo, 'Rótulo') + T('h2', 'title', P, 'titulo', v.titulo, 'Título') + '</div>' + T('p', 'body', P, 'corpo', v.corpo, 'Texto') + '</div>' + M + '</section>';
       }
       return '<section class="slide' + cls + '">' + SPRITE + fE(E, baixo) + forma('sky', 'width:140px;height:140px;right:120px;top:250px') + tagN(P, 'i-heart', 'PET-Saúde e-Cidadania', n, total)
-        + '<div class="center">' + T('h2', 'title', P, 'titulo', v.titulo, 'Título') + T('p', 'body', P, 'corpo', v.corpo, 'Texto', 'max-width:760px;') + botao(P, 'i-share', v.botao) + '</div>' + M + '</section>';
+        + '<div class="center">' + IL + T('h2', 'title', P, 'titulo', v.titulo, 'Título') + T('p', 'body', P, 'corpo', v.corpo, 'Texto', 'max-width:760px;') + botao(P, 'i-share', v.botao) + '</div>' + M + '</section>';
     }
   },
 
@@ -959,7 +984,7 @@ function montarSeletores() {
   botoes('g-cat', CATS, cat, c => { if (c === cat) return; pararEdicao(); ultimoDaCat[cat] = S.modelo; S.modelo = ultimoDaCat[c]; S.tela = 0; S.sel = null; montar(); salvar(); });
   botoes('g-modelo', Object.entries(MODELOS).filter(([, m]) => (m.cat || 'social') === cat).map(([k, m]) => [k, m.nome]), S.modelo, k => { pararEdicao(); S.modelo = k; S.tela = 0; S.sel = null; montar(); salvar(); });
   botoes('g-rodape', [['livre', 'Sem faixa'], ['faixa', 'Com faixa branca']], S.rodape, k => { pararEdicao(); S.rodape = k; montarSeletores(); desenhar(); salvar(); });
-  $('bloco-onde').hidden = S.modelo !== 'carrossel';
+  $('bloco-onde').hidden = S.modelo !== 'carrossel'; $('bloco-ia').hidden = S.modelo !== 'carrossel';
   botoes('g-onde', [['ultima', 'Logos só na última tela'], ['todas', 'Logos em todas as telas']], S.onde, k => { pararEdicao(); S.onde = k; montarSeletores(); desenhar(); salvar(); });
   const bn = cat === 'banner';
   if (!bn) botoes('g-esquema', (S.modelo === 'carrossel' ? [['misto', 'Misto · capa e final escuros']] : []).concat(ESQUEMAS), S.esquema[S.modelo], k => { pararEdicao(); S.esquema[S.modelo] = k; montarSeletores(); desenhar(); salvar(); });
@@ -1025,7 +1050,9 @@ function montarCampos() {
   const cont = $('campos'); let html = '';
   if (mod.globais && CAR_COM_TEMA.includes(mod.telas[S.tela].tipo)) mod.globais.forEach(g => { html += campoHTML(g, S.globais[g.k], 'g'); });
   mod.telas[S.tela].campos.forEach(c => { html += campoHTML(c, S.valores[S.modelo][S.tela][c.k], 't'); });
+  if (S.modelo === 'carrossel') html += ilusCampoHTML(S.valores.carrossel[S.tela]);
   cont.innerHTML = html;
+  if (S.modelo === 'carrossel') ligarIlus();
   cont.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', aoDigitar));
   cont.querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => escolherImagem(b.id)));
   cont.querySelectorAll('[data-tirar]').forEach(b => b.addEventListener('click', () => { const { alvo, k } = achaCampo(b.dataset.tirar); alvo[k] = ''; montarCampos(); desenhar(); salvar(); }));
@@ -1168,7 +1195,7 @@ function alertas(slide) {
   if (mrc) {
     const rm = mrc.getBoundingClientRect();
     if (rm.bottom > rs.bottom + 2 || rm.top < rs.top) A_.push(['erro', 'O texto desta tela não cabe na peça: o rodapé foi empurrado para fora. Reduza o texto.']);
-  }
+  } else if (!ehBanner() && [...slide.children].some(c => { const cs = getComputedStyle(c); return cs.position !== 'absolute' && cs.display !== 'none' && c.getBoundingClientRect().bottom > rs.bottom + 2; })) A_.push(['erro', 'O texto desta tela não cabe na peça. Reduza o texto.']);
   // blocos e logos movidos de lugar
   const pos = posAtual();
   const margem = ehBanner() ? 250 : 64, w = mod.w, h = mod.h, story = S.modelo === 'story';
@@ -1199,9 +1226,10 @@ function alternativo() {
   else if (S.modelo === 'evento') partes.push('Convite: ' + v.titulo + '.', v.corpo, [v.data, v.hora, v.local].filter(Boolean).join(', ') + '.');
   else if (MODELOS[S.modelo].telas[S.tela].tipo === 'passos') partes.push(v.titulo + '.', [1, 2, 3].map(n => v['p' + n + 't'] + ': ' + v['p' + n + 'd']).join(' '));
   else partes.push((v.rotulo ? v.rotulo + '. ' : '') + (v.titulo ? v.titulo + '.' : ''), v.corpo || '', v.destaque || '');
+  if (S.modelo === 'carrossel' && v.ilus && String(v.ilusDesc || '').trim()) partes.push('Ilustração: ' + String(v.ilusDesc).trim().replace(/\.$/, '') + '.');
   const extras = logosDaTela(S.tela).map(l => l.nome).filter(Boolean);
   const parc = S.parceiros.filter(k => PARCEIROS[k]).map(k => PARCEIROS[k].nome);
-  let t = partes.filter(x => x && x.replace(/[\s.:,"]/g, '')).join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim() + ' Peça com o logo do PET-Saúde e-Cidadania' + (parc.length ? ', do ' + parc.join(', do ') : '') + ' e da UNIPAMPA' + (extras.length ? ' e os logos: ' + extras.join(', ') : '') + '.' + (ccAtual() ? ' Licença ' + ccAtual().sigla + '.' : '') + iaAlt();
+  let t = partes.filter(x => x && x.replace(/[\s.:,"]/g, '')).join(' ').replace(/\s+/g, ' ').replace(/([.?!])\./g, '$1').trim() + ' Peça com o logo do PET-Saúde e-Cidadania' + (parc.length ? ', do ' + parc.join(', do ') : '') + ' e da UNIPAMPA' + (extras.length ? ' e os logos: ' + extras.join(', ') : '') + '.' + (ccAtual() ? ' Licença ' + ccAtual().sigla + '.' : '') + iaAlt();
   if (S.modelo === 'carrossel') t = 'Tela ' + (S.tela + 1) + ' de ' + S.car.length + ' do carrossel. ' + t;
   $('alt').value = t; $('alt-n').textContent = palavras(t) + ' palavras';
 }
@@ -1532,6 +1560,166 @@ async function acaoPDF() {
   bt.disabled = false;
 }
 
+/* ===== IA: rascunho do carrossel e ilustrações =====
+   A chave da IA não fica nesta página (qualquer pessoa leria): o gerador chama um intermediário no Google Apps Script,
+   que guarda a chave e só aceita a senha do grupo. Código e instalação em ferramentas/_gerador/ia/. */
+const IA_URL_PADRAO = 'https://script.google.com/macros/s/AKfycbyYve09m-yB8XcwoNIEoy98yt-nzE11sqlF-5uLjBXI4jNZzBSrXjBUmfzuj8USR5papw/exec';   /* endereço "/exec" do Apps Script publicado */
+const lsLer = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsGravar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const iaURL = () => lsLer('pet-ia-url') || IA_URL_PADRAO;   /* pet-ia-url: só para testes */
+const iaSenha = () => $('ia-senha').value.trim();
+const iaTema = () => $('ia-tema').value.trim() || String(S.globais.tema || '').trim() || String((S.valores.carrossel[0] || {}).titulo || '').trim();
+/* o Apps Script espera a IA sem limite de tempo; quando um modelo trava, o gerador desiste em IA_ESPERA
+   e pede de novo começando pelo modelo seguinte ("pular") */
+const IA_ESPERA = 75000, IA_TENTATIVAS = 4;
+async function iaPedir(corpo, aoDemorar) {
+  const url = iaURL();
+  if (!url) throw new Error('A IA ainda não foi ligada neste gerador. Fale com a coordenação do PET.');
+  let d;
+  for (let pular = 0; ; pular++) {
+    if (pular >= IA_TENTATIVAS) throw new Error('A IA está sobrecarregada agora. Tente de novo em alguns minutos.');
+    const ctl = new AbortController(), relogio = setTimeout(() => ctl.abort(), IA_ESPERA);
+    let r;
+    /* corpo em texto simples: o navegador não precisa de pré-verificação (CORS) para falar com o Apps Script */
+    try { r = await fetch(url, { method: 'POST', body: JSON.stringify(Object.assign({}, corpo, { senha: iaSenha(), pular })), signal: ctl.signal }); }
+    catch (e) { clearTimeout(relogio); if (e.name === 'AbortError') { if (aoDemorar) aoDemorar(pular + 2); continue; } throw new Error('Sem conexão com a IA. Confira a internet e tente de novo.'); }
+    try { d = await r.json(); }
+    catch (e) { clearTimeout(relogio); if (e.name === 'AbortError') { if (aoDemorar) aoDemorar(pular + 2); continue; } throw new Error('A IA respondeu algo inesperado. Tente de novo em instantes.'); }
+    clearTimeout(relogio);
+    break;
+  }
+  if (!d || !d.ok) {
+    /* senha é opcional: o campo só aparece se o intermediário passar a pedir uma */
+    if (d && d.codigo === 'senha') { $('campo-ia-senha').hidden = false; throw new Error(iaSenha() ? 'Senha do grupo incorreta.' : 'Escreva a senha do grupo (no quadro "Criar o carrossel com IA").'); }
+    const er = new Error((d && d.erro) || 'Erro na IA.'); er.codigo = d && d.codigo; throw er;
+  }
+  if (iaSenha()) lsGravar('pet-ia-senha', iaSenha());
+  return d;
+}
+/* desenho da IA: tira o que não é desenho (scripts, links, imagens externas), recorta a sobra e vira imagem */
+function iaSVG(bruto) {
+  const doc = new DOMParser().parseFromString(String(bruto || ''), 'image/svg+xml'), svg = doc.documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('O desenho veio com defeito. Tente refazer.');
+  svg.querySelectorAll('script,foreignObject,image,iframe,animate,animateTransform,animateMotion,set,audio,video').forEach(n => n.remove());
+  [svg, ...svg.querySelectorAll('*')].forEach(n => [...n.attributes].forEach(a => {
+    const nm = a.name.toLowerCase(), val = a.value.trim().toLowerCase();
+    if (nm.startsWith('on') || (/(^|:)href$/.test(nm) && !val.startsWith('#')) || /url\(\s*['"]?(?!#)/.test(val)) n.removeAttribute(a.name);
+  }));
+  svg.querySelectorAll('style').forEach(st => { st.textContent = st.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*['"]?(?!#)[^)]*\)/gi, 'none'); });
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  /* recorte: mede o desenho fora da tela (sem os estilos dele, para não mexer na página) e ajusta o viewBox */
+  const caixa = document.createElement('div'); caixa.style.cssText = 'position:absolute;left:-99999px;top:0;width:900px;height:900px;visibility:hidden';
+  const cl = document.importNode(svg, true); cl.querySelectorAll('style').forEach(s => s.remove()); caixa.appendChild(cl); document.body.appendChild(caixa);
+  try {
+    const b = cl.getBBox();
+    if (b.width > 20 && b.height > 20) {
+      const m = Math.max(b.width, b.height) * 0.04, vb = [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(x => Math.round(x * 10) / 10);
+      svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]);
+    }
+  } catch (e) { /* fica sem recorte */ } finally { caixa.remove(); }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
+const IA_FORMA = { capa: 'quadrado', conteudo: 'faixa', passos: 'faixa', destaque: 'paisagem', fim: 'paisagem' };
+const fundoDaTela = i => S.esquema.carrossel === 'misto' ? CAR_ESQ[S.car[i]] : S.esquema.carrossel;
+/* desenha a cena da tela v (objeto da tela: se ela mudar de lugar enquanto a IA desenha, o desenho vai junto) */
+async function iaDesenhar(v, aoDemorar) {
+  const cena = String(v.ilusDesc || '').trim(); if (!cena) throw new Error('Descreva a cena da ilustração.');
+  const i = Math.max(0, S.valores.carrossel.indexOf(v));
+  const d = await iaPedir({ acao: 'desenho', tema: iaTema(), cena, fundo: fundoDaTela(i), forma: IA_FORMA[S.car[i]] || 'quadrado' }, aoDemorar);
+  v.ilus = iaSVG(d.svg); v.ilusIA = true;
+  if (S.modelo === 'carrossel' && !editando) desenhar();
+  salvar();
+}
+function iaAplicar(d) {
+  let telas = Array.isArray(d && d.telas) ? d.telas.filter(t => t && CAR_TIPOS[t.tipo]) : [];
+  if (telas.length < CAR_MIN) throw new Error('A IA não montou as telas direito. Tente de novo.');
+  telas = telas.slice(0, CAR_MAX);
+  S.car = telas.map(t => t.tipo); telasCarrossel();
+  S.valores.carrossel = telas.map(t => {
+    const v = telaVazia(t.tipo), c = t.campos || {};
+    CAR_TIPOS[t.tipo].campos.forEach(f => {
+      const x = c[f.k];
+      if (f.t === 'icone') { if (ICONES.some(ic => ic[0] === x)) v[f.k] = x; }
+      else if (typeof x === 'string') v[f.k] = x.trim();
+    });
+    const cena = typeof t.desenho === 'string' ? t.desenho.trim().slice(0, 400) : '';
+    if (cena) v.ilusDesc = cena;
+    return v;
+  });
+  S.pos.carrossel = telas.map(() => ({}));
+  S.logos.carrossel = S.logos.carrossel.filter(l => l.tela === 'todas');
+  S.globais.tema = String(d.rotulo_tema || '').trim();
+  S.ia.on = true; if (!S.ia.txt.trim()) S.ia.txt = IA_PADRAO;
+  const fontes = (Array.isArray(d.fontes) ? d.fontes : []).filter(x => typeof x === 'string' && x.trim());
+  const leg = [String(d.legenda || '').trim(), fontes.length ? 'Fontes: ' + fontes.join('; ').replace(/\.$/, '') + '.' : '', S.ia.txt.trim()].filter(Boolean).join('\n\n');
+  $('legenda').value = leg; $('legenda').dispatchEvent(new Event('input'));
+  S.tela = 0; S.sel = null; sincIA(); montar(); salvar();
+}
+function iaStatus(msg, cl) { const d = document.createElement('div'); d.className = 'ui-alerta ' + (cl || ''); d.textContent = msg; $('ia-status').appendChild(d); return d; }
+let iaOcupada = false;
+async function iaCriar() {
+  if (iaOcupada) return;
+  pararEdicao();
+  const bt = $('ia-criar'), tema = $('ia-tema').value.trim();
+  $('ia-status').innerHTML = '';
+  if (!tema) { iaStatus('Escreva o tema do carrossel.', 'erro'); return; }
+  const temTexto = S.valores.carrossel.some((v, i) => CAR_TIPOS[S.car[i]].campos.some(c => c.t !== 'icone' && String(v[c.k] || '').trim()));
+  if (temTexto && !confirmar(bt, 'O rascunho da IA substitui as telas e os textos do carrossel atual.')) return;
+  iaOcupada = true; bt.disabled = true; bt.textContent = 'Criando…';
+  const s1 = iaStatus('Escrevendo as telas… (cerca de 15 segundos)');
+  try {
+    const d = await iaPedir({ acao: 'texto', tema, telas: +$('ia-telas').value || 0 }, n => { s1.textContent = 'A IA demorou; tentando com outro modelo (tentativa ' + n + ' de ' + IA_TENTATIVAS + ')…'; });
+    iaAplicar(d.dados);
+    s1.className = 'ui-alerta ok'; s1.textContent = 'Telas escritas (' + S.car.length + '). Revise cada texto com fonte oficial: a IA pode errar.';
+    (Array.isArray(d.dados.avisos) ? d.dados.avisos : []).filter(a => typeof a === 'string' && a.trim()).slice(0, 4).forEach(a => iaStatus('Conferir: ' + a.trim().replace(/^conferir:?\s*/i, '')));
+    if ($('ia-desenhos').checked) {
+      const alvos = S.valores.carrossel.filter(v => v.ilusDesc).slice(0, 3);
+      if (alvos.length) {
+        let feitos = 0;
+        const s2 = iaStatus('Desenhando as ilustrações: 0 de ' + alvos.length + '… (cerca de 30 segundos)');
+        const lenta = () => { s2.textContent = 'Desenhando as ilustrações: ' + feitos + ' de ' + alvos.length + '… (a IA está lenta agora; tentando com outro modelo)'; };
+        const res = await Promise.allSettled(alvos.map(v => iaDesenhar(v, lenta).then(() => { feitos++; s2.textContent = 'Desenhando as ilustrações: ' + feitos + ' de ' + alvos.length + '…'; })));
+        const falha = res.find(r => r.status === 'rejected');
+        s2.className = 'ui-alerta ' + (falha ? 'erro' : 'ok');
+        s2.textContent = feitos + ' de ' + alvos.length + ' ilustrações prontas.' + (falha ? ' ' + falha.reason.message + ' Na tela sem desenho, use "Desenhar com IA".' : ' Em cada tela dá para refazer, trocar por uma imagem sua ou tirar.');
+        if (!editando) montarCampos();
+      }
+    }
+  } catch (e) { s1.className = 'ui-alerta erro'; s1.textContent = e.message; }
+  iaOcupada = false; bt.disabled = false; bt.textContent = 'Criar rascunho com IA';
+}
+function ilusCampoHTML(v) {
+  const temIA = v.ilus && v.ilusIA;
+  return '<div class="ui-campo"><label for="f-t-ilusDesc"><span>Ilustração desta tela (opcional)</span></label>'
+    + (v.ilus ? '<img alt="" class="ilus-mini" src="' + esc(v.ilus) + '">' : '')
+    + '<textarea id="f-t-ilusDesc" rows="2" maxlength="400" placeholder="Cena para a IA desenhar. Ex.: uma dentista sorridente mostra um dente de brinquedo a uma criança curiosa">' + esc(v.ilusDesc || '') + '</textarea>'
+    + '<div class="ui-acoes"><button type="button" class="ui-btn sec peq" id="b-ilus-ia">' + (temIA ? 'Refazer o desenho com IA' : 'Desenhar com IA') + '</button>'
+    + '<button type="button" class="ui-btn sec peq" id="b-ilus-arq">' + (v.ilus ? 'Trocar por imagem minha…' : 'Usar imagem minha…') + '</button>'
+    + (v.ilus ? '<button type="button" class="ui-btn sec peq" id="b-ilus-tirar">Tirar</button>' : '') + '</div>'
+    + '<p class="ui-mini">A ilustração ocupa o espaço livre da tela, sem cobrir o texto. A descrição da cena entra no texto alternativo.</p></div>';
+}
+function ligarIlus() {
+  const v = S.valores.carrossel[S.tela];
+  $('b-ilus-ia').addEventListener('click', async ev => {
+    const bt = ev.currentTarget; bt.disabled = true; bt.textContent = 'Desenhando… (cerca de 30 segundos)';
+    try { await iaDesenhar(v, n => { bt.textContent = 'A IA está lenta; tentando de novo (' + n + ' de ' + IA_TENTATIVAS + ')…'; }); } catch (e) { aviso(e.message, 'erro'); }
+    if (!editando) montarCampos();
+  });
+  $('b-ilus-arq').addEventListener('click', () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try { const { src } = await lerArquivo(f); v.ilus = src; v.ilusIA = false; montarCampos(); desenhar(); salvar(); } catch (e) { aviso(e.message, 'erro'); }
+    });
+    inp.click();
+  });
+  const t = $('b-ilus-tirar'); if (t) t.addEventListener('click', () => { delete v.ilus; delete v.ilusIA; montarCampos(); desenhar(); salvar(); });
+}
+$('ia-criar').addEventListener('click', iaCriar);
+$('ia-tema').value = lsLer('pet-ia-tema'); $('ia-senha').value = lsLer('pet-ia-senha'); if ($('ia-senha').value) $('campo-ia-senha').hidden = false;
+const iaContar = () => { $('ia-tema-n').textContent = $('ia-tema').value.length + '/300 caracteres'; };
+$('ia-tema').addEventListener('input', () => { iaContar(); lsGravar('pet-ia-tema', $('ia-tema').value); }); iaContar();
+
 /* ===== Botões gerais ===== */
 $('b-pdf').addEventListener('click', acaoPDF);
 $('b-baixar').addEventListener('click', () => acaoBaixar(false));
@@ -1552,5 +1740,3 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if
 if (restaurar()) $('nota-rascunho').hidden = false;
 montar();
 </script>
-</body>
-</html>
